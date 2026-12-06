@@ -1,0 +1,17 @@
+{
+  "name": "asf-core",
+  "version": "0.1.0",
+  "description": "Event model and relying-party enforcement core for the Cross-Domain Agent Suspension and Revocation Framework (reference sample, not production code)",
+  "type": "module",
+  "private": true,
+  "main": "dist/src/index.js",
+  "types": "dist/src/index.d.ts",
+  "scripts": {
+    "build": "tsc -p .",
+    "test": "tsc -p . && node --test dist/test/*.test.js"
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "typescript": "^5.6.0"
+  }
+}
