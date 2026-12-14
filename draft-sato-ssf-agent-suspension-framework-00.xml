@@ -1,0 +1,420 @@
+<?xml version="1.0" encoding="utf-8"?>
+<rfc xmlns:xi="http://www.w3.org/2001/XInclude" version="3" ipr="none" submissionType="independent" category="info" docName="draft-sato-ssf-agent-suspension-framework-00" tocInclude="true" sortRefs="true" symRefs="true">
+<front>
+<title abbrev="Agent Suspension Framework">Cross-Domain Agent Suspension and Revocation Framework</title>
+
+<author initials="T." surname="Sato" fullname="Tom Sato">
+<organization>MyAuberge K.K.</organization>
+<address><email>tomsato@myauberge.jp</email></address>
+</author>
+<date year="2026" month="December" day="14"/>
+
+<workgroup>OpenID Shared Signals Working Group</workgroup>
+<keyword>Shared Signals</keyword><keyword>SSF</keyword><keyword>WISE</keyword><keyword>AI agents</keyword><keyword>suspension</keyword><keyword>revocation</keyword>
+<abstract>
+<t>An organisation that runs or issues authority to an AI agent can stop that agent inside its own
+systems. It has no standard way to stop the agent where the agent acts in other organisations'
+systems, under credentials and delegated authority those systems accept. This document describes
+how existing Shared Signals Framework (SSF) profiles combine to do that: who takes part, which
+signal each party sends, what each party does on receipt, and what evidence remains afterwards.
+The stop is enforced by the parties that rely on the agent's authority, not by the agent or the
+model behind it. This document composes CAEP, RISC, WISE and Mandate Lifecycle Events (MLE); it
+does not modify them.</t>
+</abstract>
+<note><name>Status of This Document</name><t>This is an individual discussion draft intended for the OpenID Foundation Shared Signals Working Group. It has not been adopted by the OpenID Foundation or any working group. Source and issue tracker: <eref target="https://github.com/TomSatoGH/agent-suspension-framework"/>.</t></note>
+</front>
+<middle>
+<section anchor="sec-introduction"><name>Introduction</name>
+<t>An AI agent acting for an organisation typically holds three kinds of standing state at other
+organisations' services:</t>
+<ul><li><strong>credentials</strong> that those services accept, valid until they expire;</li><li><strong>delegated authority</strong> (a mandate) to act on a principal's behalf, sometimes passed on to
+sub-agents;</li><li><strong>work in flight</strong>: sessions, pending transactions and queued operations, some of them
+irreversible.</li></ul>
+<t>When the organisation responsible for the agent decides the agent must stop, stopping the
+agent's own process, or the model service it calls, ends none of this. The services that
+accept the agent's credentials and authority continue to do so until they learn otherwise.
+Today they learn otherwise by email, telephone or status page, if at all.</t>
+<t>The Shared Signals Framework <xref target="SSF"/> already provides authenticated, real-time delivery of
+security events between organisations. Its profiles cover user sessions <xref target="CAEP"/>, user accounts
+<xref target="RISC"/>, workload credentials and posture <xref target="WISE"/>, and grants of authority to workloads <xref target="MLE"/>.
+Together they can carry every stop an agent needs. What has been missing is a description of
+how they fit together for this purpose, and of what each participant must do for a stop to
+take effect. This document provides it.</t>
+<section anchor="sec-scope"><name>Scope</name>
+<t>This document covers:</t>
+<ul><li>the roles that take part in stopping an agent across organisations (Section 3);</li><li>the layers at which an agent can be stopped (Section 4);</li><li>a reference flow from the decision to stop to the evidence that it happened (Section 5);</li><li>which existing event carries which stop measure (Section 6);</li><li>requirements on deployments that claim to follow this framework (Section 7);</li><li>who may stop what (Section 8).</li></ul>
+</section>
+<section anchor="sec-non-goals"><name>Non-Goals</name>
+<t>This document does not:</t>
+<ul><li>define new event types, claims or subject identifier formats <xref target="RFC9493"/>. Where a need is found, it is
+listed in Appendix A for the profile that should address it;</li><li>define how a model operator stops its own inference or service (layer L0);</li><li>define how an external authority, such as a regulator, delivers an order to an operator
+(layer L4). <xref target="MLE"/> Section 4.12 covers how such an order is reflected in events once received;</li><li>decide when an agent should be stopped. That is a policy decision for the parties concerned;</li><li>make any party enforce a stop. A relying party that does not take part is not reached.</li></ul>
+</section>
+<section anchor="sec-notational-conventions"><name>Notational Conventions</name>
+<t>The key words "<bcp14>MUST</bcp14>", "<bcp14>MUST NOT</bcp14>", "<bcp14>REQUIRED</bcp14>", "<bcp14>SHALL</bcp14>", "<bcp14>SHALL NOT</bcp14>", "<bcp14>SHOULD</bcp14>", "<bcp14>SHOULD NOT</bcp14>",
+"<bcp14>RECOMMENDED</bcp14>", "<bcp14>NOT RECOMMENDED</bcp14>", "<bcp14>MAY</bcp14>", and "<bcp14>OPTIONAL</bcp14>" in this document are to be interpreted as
+described in BCP 14 <xref target="RFC2119"/> <xref target="RFC8174"/> when, and only when, they appear in all capitals, as
+shown here. In this document they state what a deployment does to follow the framework; they
+add no requirement to the profiles it composes.</t>
+</section>
+</section>
+<section anchor="sec-terminology"><name>Terminology</name>
+<t><strong>Agent</strong>: an AI workload that acts with some autonomy on behalf of a principal, identified by a
+workload identity <xref target="WIMSE-ARCH"/>.</t>
+<t><strong>Mandate</strong>: a standing grant of authority from a principal to an agent, as defined in <xref target="MLE"/>.</t>
+<t><strong>Stop</strong>: any change that reduces what a relying party accepts from or on behalf of an agent.
+Stops are graduated (Section 6): restriction, suspension and revocation.</t>
+<t><strong>Suspension</strong>: a reversible stop. The relying party keeps the state needed to resume.</t>
+<t><strong>Revocation</strong>: a terminal stop. Authority, once revoked, is restored only by a new grant.</t>
+<t><strong>Stop Initiator</strong>: the party that decides a stop is needed (Section 3).</t>
+<t><strong>Issuer</strong>: the party authoritative for an object that can be stopped: the trust domain that
+issued an agent's credential, or the authority that issued a mandate.</t>
+<t><strong>Relying Party</strong>: any service that accepts an agent's credentials, actions, proposals or
+mandated authority. Relying parties are where stops are enforced.</t>
+<t><strong>Transmitter, Receiver, Stream</strong>: as defined in <xref target="SSF"/>.</t>
+<t><strong>Consequential action</strong>: an action whose effect a relying party cannot readily reverse, such as
+a payment, a signed contract, a deletion or a physical operation.</t>
+</section>
+<section anchor="sec-roles"><name>Roles</name>
+<t>A stop involves up to five roles. One organisation may hold several of them.</t>
+<table><thead><tr><th>Role</th><th>Does</th><th>Typically</th></tr></thead><tbody><tr><td>Stop Initiator</td><td>Decides that an agent, a set of agents or a pattern of use must be restricted, suspended or stopped</td><td>The model operator's or agent platform's own safety function; a principal; an administrator; an external authority</td></tr><tr><td>Model Operator</td><td>Serves the model the agent uses, through an API or hosted service; stops inference and its own credentials (L0, L1)</td><td>An AI developer or cloud AI service</td></tr><tr><td>Agent Platform</td><td>Runs the agent; issues or holds its workload credentials and mandates; is the SSF Transmitter for them</td><td>The deploying organisation, or a hosted agent service</td></tr><tr><td>Relying Party</td><td>Accepts the agent's credentials and authority; is the SSF Receiver; enforces the stop</td><td>Any counterparty service: commerce, payments, SaaS, infrastructure</td></tr><tr><td>Verifier</td><td>Checks afterwards that a stop was signalled, received and applied</td><td>The initiator itself, a customer, an insurer, an auditor or a regulator</td></tr></tbody></table>
+<t>The Model Operator and the Agent Platform are the same organisation when a model operator also
+hosts the agent. The two-party case (Agent Platform and Relying Party only) is the simplest
+complete deployment of this framework.</t>
+</section>
+<section anchor="sec-control-layers"><name>Control Layers</name>
+<t>An agent can be stopped at five layers. Only L1 to L3 cross organisational boundaries, and only
+they are the subject of this framework.</t>
+<table><thead><tr><th>Layer</th><th>Stops</th><th>Mechanism</th><th>In scope</th></tr></thead><tbody><tr><td>L0 Inference</td><td>The model itself</td><td>Operator-internal controls</td><td>No</td></tr><tr><td>L1 Access and credential</td><td>The agent's credentials and the workload as a whole</td><td><xref target="WISE"/>; <xref target="CAEP"/> and <xref target="RISC"/> for human sessions and accounts</td><td>Yes</td></tr><tr><td>L2 Authority</td><td>What the agent is allowed to do, independent of its credentials</td><td><xref target="MLE"/></td><td>Yes</td></tr><tr><td>L3 Evidence</td><td>Proof that a stop was signalled, received and applied</td><td>Signed SETs <xref target="RFC8417"/>, delivery acknowledgement <xref target="RFC8935"/> <xref target="RFC8936"/>, transparency services <xref target="SCITT-ARCH"/>, revocation closure <xref target="WATTS-CLOSURE"/></td><td>Yes</td></tr><tr><td>L4 Order intake</td><td>Delivery of an external order to an operator</td><td>None standardised</td><td>No</td></tr></tbody></table>
+<t>L1 and L2 are independent. An agent whose credential is valid may have no authority left (L2
+stop, L1 unchanged), and an agent may need to be stopped entirely regardless of its mandates (L1
+stop). A stop of an agent that holds mandates <bcp14>SHOULD</bcp14> use L2 where the intent is to end what the
+agent may do, so that the agent's other legitimate uses of its identity are unaffected.</t>
+</section>
+<section anchor="sec-reference-flow"><name>Reference Flow</name>
+<t>The flow below follows one suspension from decision to evidence. Section 7 states the
+requirements behind each step.</t>
+<ol><li><strong>Establish.</strong> When a Relying Party first accepts an agent, it verifies the agent's workload
+identity and, where presented, its mandate. It then adds the agent (and the mandate) as
+subjects of its SSF Stream from the Issuer's Transmitter, using SSF subject management. From
+this point the Relying Party will learn of stops.</li><li><strong>Decide.</strong> A Stop Initiator decides that a stop is needed, and at which layer and scope.</li><li><strong>Stop at source.</strong> Where the Model Operator is involved, it applies L0 measures and stops
+the credentials it issued. It notifies each affected Agent Platform with events about the
+objects it is the Issuer of.</li><li><strong>Signal.</strong> Each Agent Platform resolves which of its agents and mandates are affected and,
+as Transmitter, sends the events of Section 6 to every Relying Party subscribed to them. All
+SETs arising from one decision share one SET <tt>txn</tt> value <xref target="RFC8417"/>.</li><li><strong>Enforce.</strong> Each Relying Party, on receipt, stops accepting what the event withdraws, holds
+consequential actions in flight, and acknowledges delivery.</li><li><strong>Record.</strong> Transmitters retain each SET with its acknowledgement; Relying Parties retain each
+SET with the time they applied it.</li><li><strong>Conclude.</strong> The Issuer later resumes (<tt>mandate-resumed</tt>, <tt>workload-enabled</tt>) or makes the
+stop final (<tt>mandate-revoked</tt>, <tt>credential-revoked</tt>). Relying Parties confirm status before
+restoring anything (Section 7.4).</li></ol>
+<figure><artwork type="ascii-art"><![CDATA[
+ Stop Initiator
+      |  decision
+      v
+ Model Operator --(L0: stop inference; L1: stop own credentials)
+      |  events about objects it issued
+      v
+ Agent Platform --(resolve affected agents and mandates)
+      |  WISE / MLE SETs, one shared txn
+      v
+ Relying Parties --(refuse; hold consequential actions; acknowledge)
+      |  acknowledgements, retained SETs
+      v
+ Verifier
+]]></artwork></figure>
+</section>
+<section anchor="sec-stop-measures-and-their-signals"><name>Stop Measures and Their Signals</name>
+<t>Stop measures are graduated. The table maps each measure to the existing event that carries it.
+A deployment <bcp14>SHOULD</bcp14> use the least drastic measure that addresses the risk, and <bcp14>SHOULD</bcp14> prefer
+reversible measures while facts are unconfirmed.</t>
+<table><thead><tr><th>Measure</th><th>Effect at the Relying Party</th><th>Signal</th><th>Layer</th></tr></thead><tbody><tr><td>Restrict</td><td>Accept less: fewer actions, lower limits, shorter validity</td><td>MLE <tt>mandate-rotated</tt>, <tt>change_class: narrowed</tt></td><td>L2</td></tr><tr><td>Suspend authority</td><td>Accept nothing under the mandate, and its descendants for a cascade, until resumed</td><td>MLE <tt>mandate-suspended</tt></td><td>L2</td></tr><tr><td>Suspend agent</td><td>Accept nothing from the workload until re-enabled</td><td>WISE <tt>workload-disabled</tt></td><td>L1</td></tr><tr><td>Revoke authority</td><td>End the mandate permanently</td><td>MLE <tt>mandate-revoked</tt></td><td>L2</td></tr><tr><td>Revoke credential</td><td>Reject the credential</td><td>WISE <tt>credential-revoked</tt></td><td>L1</td></tr><tr><td>Report misuse</td><td>Evaluate pending actions; no automatic effect</td><td>MLE <tt>mandate-violation-detected</tt>; WISE <tt>anomalous-behavior-detected</tt></td><td>L1, L2</td></tr><tr><td>End human sessions</td><td>End sessions of human users of an affected service</td><td>CAEP <tt>session-revoked</tt>; RISC account events</td><td>L1</td></tr><tr><td>Resume</td><td>Restore exactly what a suspension removed</td><td>MLE <tt>mandate-resumed</tt>; WISE <tt>workload-enabled</tt></td><td>L1, L2</td></tr></tbody></table>
+<t>Measures that change neither credentials nor authority, such as throttling an operator's
+inference rate or moving an operation to an earlier model version, are not signalled by this
+framework. Where such a change affects whether a mandate should continue, the Issuer decides and
+signals the result as a restriction or suspension.</t>
+<t>A stop aimed at a pattern of use rather than a named account or agent (for example, all agents
+using a capability in a particular way) has no subject of its own in SSF. The Issuer resolves the
+pattern to the agents and mandates it covers, and signals each.</t>
+</section>
+<section anchor="sec-requirements"><name>Requirements</name>
+<t>These requirements apply to a deployment that claims to follow this framework. They add nothing
+to the composed profiles; they say which of those profiles' options this purpose needs.</t>
+<section anchor="sec-stream-establishment"><name>Stream Establishment</name>
+<ul><li>A Relying Party <bcp14>MUST</bcp14> verify an agent's workload identity, and <bcp14>SHOULD</bcp14> verify any mandate the
+agent presents, before accepting a consequential action from it.</li><li>A Relying Party <bcp14>MUST</bcp14> add the agent, and each mandate it relies on, as subjects of a Stream from
+the Transmitter authoritative for them (Section 8) before accepting a consequential action, or
+<bcp14>MUST</bcp14> treat its reliance on that agent as unprotected by this framework.</li><li>A Transmitter that issues credentials or mandates to agents acting outside its own trust
+domain <bcp14>SHOULD</bcp14> offer SSF Streams to Relying Parties for those subjects, with the event types of
+Section 6 available.</li></ul>
+</section>
+<section anchor="sec-transmitters"><name>Transmitters</name>
+<ul><li>A Transmitter <bcp14>MUST</bcp14> deliver every stop event for a subject to every Receiver with that subject
+in its Stream, whatever its other disclosure policy (<xref target="MLE"/> Section 4.11.4).</li><li>All SETs arising from one stop decision <bcp14>SHOULD</bcp14> carry the same SET <tt>txn</tt> value, across event
+types and across Receivers.</li><li>For a cascade, a Transmitter <bcp14>SHOULD</bcp14> emit events only once the whole cascade is committed, so no
+Receiver sees a stopped parent with apparently live descendants (<xref target="MLE"/> Section 4.6).</li><li>A Transmitter <bcp14>SHOULD</bcp14> retry delivery of an unacknowledged stop event according to the delivery
+method in use, and <bcp14>SHOULD</bcp14> retain each stop event with its acknowledgement status (Section 7.5).</li><li>Where a stop carries out an order from outside the Issuer's trust domain, the Transmitter
+follows <xref target="MLE"/> Section 4.12, including carrying the <tt>order</tt> claim.</li></ul>
+</section>
+<section anchor="sec-agent-platforms"><name>Agent Platforms</name>
+<ul><li>An Agent Platform <bcp14>MUST</bcp14> be able to determine, for a stop it receives or decides, which of its
+agents and mandates it affects, including mandates delegated to sub-agents it issued.</li><li>Where it cannot determine whether a mandate is affected, it <bcp14>MUST</bcp14> treat the mandate as affected.</li><li>An Agent Platform that receives a stop from a Model Operator about an object the Model Operator
+issued <bcp14>MUST NOT</bcp14> forward that event as its own; it signals the consequences for the objects it
+issued (Section 8).</li></ul>
+</section>
+<section anchor="sec-relying-parties"><name>Relying Parties</name>
+<t>On receiving a valid stop event from the Transmitter authoritative for its subject, a Relying
+Party:</t>
+<ul><li><bcp14>MUST</bcp14> stop accepting what the event withdraws, from the event's <tt>effective_at</tt> or immediately,
+without first fetching or confirming anything (<xref target="MLE"/> Section 5.9);</li><li><bcp14>SHOULD</bcp14> hold, rather than complete, a consequential action already in progress under the
+stopped credential or mandate, and <bcp14>MAY</bcp14> abort it where holding is impractical;</li><li><bcp14>MUST</bcp14> acknowledge delivery as the delivery method requires;</li><li><bcp14>SHOULD</bcp14> report continued attempts to act under a stopped mandate to the Issuer, as
+<tt>ended_mandate_use</tt> evidence, by whatever channel the parties have (Appendix A);</li><li><bcp14>MUST NOT</bcp14> restore anything on a resumption event alone after a suspension for an unconfirmed
+compromise or an external order, and <bcp14>SHOULD</bcp14> otherwise confirm status with the Issuer before
+restoring (<xref target="MLE"/> Section 4.8).</li></ul>
+<t>A Relying Party <bcp14>MUST</bcp14> treat loss of contact as a risk, not as a clean bill of health. Where its
+Stream from an Issuer fails SSF stream verification, or has been paused or disabled, for longer
+than its local policy allows, it <bcp14>SHOULD</bcp14> confirm the status of an agent's credentials and
+mandates by an authoritative pull mechanism (for example <xref target="STATUS-LIST"/> or the mandate's
+<tt>scope_ref</tt>) before accepting a consequential action from that agent.</t>
+<t>Stream silence, as used here, is the loss of the event channel from an Issuer. It is distinct
+from the silence of an agent or its host, meaning the absence of the agent's own liveness
+evidence, which is the subject of <xref target="LIVENESS"/> (requirement R11 there). Neither implies the other:
+a healthy Stream says nothing about whether an agent is still running, and a running agent says
+nothing about whether stop events can reach the Relying Party.</t>
+</section>
+<section anchor="sec-evidence"><name>Evidence</name>
+<ul><li>A Transmitter <bcp14>SHOULD</bcp14> retain, for each stop event: the SET as signed, the Receiver it was
+addressed to, and whether and when delivery was acknowledged.</li><li>A Relying Party <bcp14>SHOULD</bcp14> retain each stop event it received and the time it applied it.</li><li>Records <bcp14>MAY</bcp14> be registered with a transparency service <xref target="SCITT-ARCH"/> to make them tamper-evident.</li><li>Retained records show that a stop was signalled and received. They do not show that it was
+enforced. Evidence that authority actually ended across a delegation graph is the subject of
+revocation-closure work <xref target="WATTS-CLOSURE"/>. Evidence that the agent itself, and any sub-agents it
+started, stopped running is the subject of agent liveness work <xref target="LIVENESS"/>.</li></ul>
+</section>
+</section>
+<section anchor="sec-who-may-stop-what"><name>Who May Stop What</name>
+<t>The authority to stop follows the authority to issue. Each object is stopped by its own Issuer:</t>
+<ul><li>an agent's credential and workload state, by the trust domain that issued the credential;</li><li>a mandate, by the authority that issued it;</li><li>a human session or account, by the identity provider responsible for it.</li></ul>
+<t>A Relying Party <bcp14>MUST</bcp14> act on a stop event only when it comes from a Transmitter it has configured
+as authoritative for that subject (Section 7.1). A party that is not the Issuer but has reason to
+stop an agent, such as a Model Operator that is not the agent's platform, or any third party that
+detects misuse, does not send events about objects it did not issue. It does one of:</t>
+<ul><li>stop what it does control (its own inference, its own credentials), and inform the Issuer;</li><li>ask the Issuer to stop, which the Issuer may do as a suspension with reason
+<tt>reported_compromise</tt> or <tt>reported_violation</tt> while it investigates (<xref target="MLE"/> Section 4.7).</li></ul>
+<t>This rule keeps a stop authenticated end to end: every event a Relying Party acts on is signed by
+the party entitled to withdraw what it withdraws. It also confines the damage a compromised or
+malicious party can do to the objects that party issued.</t>
+</section>
+<section anchor="sec-security-considerations"><name>Security Considerations</name>
+
+<section anchor="sec-false-stops"><name>False Stops</name>
+<t>Stop events are acted on without confirmation (Section 7.4), so a forged or mistaken stop causes
+a refusal of service. This is the intended trade-off: a false stop refuses legitimate actions,
+while a missed stop permits illegitimate ones, possibly irreversible ones. The framework limits
+false stops by:</t>
+<ul><li>authenticating every event to the Issuer of its subject (Section 8), using SSF's signed SETs
+and stream configuration;</li><li>preferring suspension to revocation while facts are unconfirmed, so a mistaken stop can be
+undone (Section 6);</li><li>keeping stops scoped to the objects named, so a stop of one mandate does not reject the agent's
+credential or other mandates (<xref target="MLE"/> Section 5.4).</li></ul>
+<t>A compromised Transmitter can still stop everything it is authoritative for. Relying Parties
+<bcp14>SHOULD</bcp14> watch for stop volumes far outside an Issuer's normal pattern and <bcp14>MAY</bcp14> confirm such stops
+out of band before treating them as revocations, while still honouring them as suspensions.</t>
+</section>
+<section anchor="sec-relaxing-signals"><name>Relaxing Signals</name>
+<t>Resumption, re-enabling and widening restore or add authority. They are subject to the stricter
+rules of <xref target="MLE"/> Section 5.9: a Relying Party never accepts more on the strength of an event alone
+where an unconfirmed compromise or an external order was involved.</t>
+</section>
+<section anchor="sec-replay-ordering-and-missed-events"><name>Replay, Ordering and Missed Events</name>
+<t>Receivers <bcp14>MUST</bcp14> validate <tt>iat</tt> and track <tt>jti</tt> to detect replay <xref target="RFC8417"/>, and <bcp14>MUST</bcp14> order state
+changes per subject by <tt>event_timestamp</tt> as the composed profiles require. A missed stop is the
+most dangerous failure in this framework; Section 7.4's treatment of unhealthy Streams is the
+main mitigation.</t>
+</section>
+<section anchor="sec-incomplete-cascades"><name>Incomplete Cascades</name>
+<t>A cascade reaches only the descendants the Issuer knows. Delegation across organisational
+boundaries, where a sub-agent's mandate is issued by another platform, is not reached unless
+that platform is itself a Receiver of the parent's events and propagates them. Deployments that
+allow cross-organisation delegation <bcp14>SHOULD</bcp14> require the delegating platform to subscribe to the
+parent mandate's events.</t>
+</section>
+<section anchor="sec-enforcement-outside-the-agent"><name>Enforcement Outside the Agent</name>
+<t>The framework does not rely on the agent, or the model behind it, cooperating with a stop.
+Enforcement happens at Relying Parties, which the agent does not control. An agent that ignores
+or resists a stop is refused at its next action, and its attempts become evidence (Section 7.4).
+This property holds only at Relying Parties that take part.</t>
+</section>
+<section anchor="sec-denial-of-service-by-volume"><name>Denial of Service by Volume</name>
+<t>A stop that cascades to many mandates produces many events. Receivers <bcp14>SHOULD</bcp14> perform the cheap
+checks (subject match, <tt>txn</tt> correlation, cascade root) before expensive processing, as <xref target="MLE"/>
+Section 5.3 recommends.</t>
+</section>
+</section>
+<section anchor="sec-privacy-considerations"><name>Privacy Considerations</name>
+<t>Stop events reveal that something went wrong with a named agent, and may reveal its principal.</t>
+<ul><li>Event payloads <bcp14>SHOULD</bcp14> carry identifiers and structured reasons, not incident details. Incident
+reports and orders often have their own confidentiality obligations.</li><li>The principal behind a mandate <bcp14>SHOULD</bcp14> be disclosed only to Relying Parties that need it, using
+pairwise identifiers where possible (<xref target="MLE"/> Section 6).</li><li>Retained evidence (Section 7.5) <bcp14>SHOULD</bcp14> be kept only as long as its purpose requires, unless a
+legal preservation obligation applies.</li></ul>
+</section>
+<section anchor="sec-known-limits"><name>Known Limits</name>
+<ul><li><strong>Participation is voluntary.</strong> A Relying Party that does not subscribe, or ignores events, is
+not stopped.</li><li><strong>Acknowledgement is not enforcement.</strong> Delivery evidence shows receipt only. Evidence of
+enforcement comes from Relying Parties' own records (Section 7.5), and evidence that the agent
+stopped running from liveness mechanisms <xref target="LIVENESS"/>.</li><li><strong>Self-hosted models.</strong> An agent running on model weights outside any operator is reached only
+where it uses credentials and mandates that Relying Parties check.</li><li><strong>Order intake (L4)</strong> is not addressed.</li></ul>
+</section>
+
+</middle>
+<back>
+<references><name>References</name>
+<references><name>Normative References</name>
+<reference anchor="RFC2119" target="https://www.rfc-editor.org/rfc/rfc2119">
+<front>
+<title>Key words for use in RFCs to Indicate Requirement Levels</title>
+<author fullname="Bradner, S."/>
+<date year="2119"/>
+</front>
+<seriesInfo name="BCP" value="14"/>
+<seriesInfo name="RFC" value="2119"/>
+</reference>
+<reference anchor="RFC8174" target="https://www.rfc-editor.org/rfc/rfc8174">
+<front>
+<title>Ambiguity of Uppercase vs Lowercase in RFC 2119 Key Words</title>
+<author fullname="Leiba, B."/>
+<date year="8174"/>
+</front>
+<seriesInfo name="BCP" value="14"/>
+<seriesInfo name="RFC" value="8174"/>
+</reference>
+<reference anchor="RFC8417" target="https://www.rfc-editor.org/rfc/rfc8417">
+<front>
+<title>Security Event Token (SET)</title>
+<author fullname="Hunt, P., Ed., Jones, M., Denniss, W., and M. Ansari"/>
+<date year="8417"/>
+</front>
+<seriesInfo name="RFC" value="8417"/>
+</reference>
+<reference anchor="SSF" target="https://openid.net/specs/openid-sharedsignals-framework-1_0.html">
+<front>
+<title>OpenID Shared Signals Framework Specification 1.0</title>
+<author fullname="Tulshibagwale, A., et al."/>
+<date year="2025"/>
+</front>
+</reference>
+<reference anchor="CAEP" target="https://openid.net/specs/openid-caep-1_0.html">
+<front>
+<title>OpenID Continuous Access Evaluation Profile 1.0</title>
+<author fullname="Cappalli, T. and A. Tulshibagwale"/>
+<date year="2025"/>
+</front>
+</reference>
+<reference anchor="WISE" target="https://openid.github.io/ssf-wise-profile/events-rework/">
+<front>
+<title>OpenID WISE Profile Specification 1.0</title>
+<author fullname="Lombardo, J., et al."/>
+<date/>
+</front>
+<refcontent>Work in Progress, draft 04, OpenID Foundation Shared Signals Working Group</refcontent>
+</reference>
+<reference anchor="MLE" target="https://github.com/soosproject/MLE">
+<front>
+<title>Mandate Lifecycle Events (MLE)</title>
+<author fullname="Sato, T."/>
+<date year="2026" month="November"/>
+</front>
+<refcontent>revision of 28 November 2026.</refcontent>
+</reference>
+</references>
+<references><name>Informative References</name>
+<reference anchor="RISC" target="https://openid.net/specs/openid-risc-1_0-final.html">
+<front>
+<title>OpenID RISC Profile Specification 1.0</title>
+<author fullname="Scurtescu, M., et al."/>
+<date year="2025"/>
+</front>
+</reference>
+<reference anchor="RFC8935" target="https://www.rfc-editor.org/rfc/rfc8935">
+<front>
+<title>Push-Based Security Event Token (SET) Delivery Using HTTP</title>
+<author fullname="Backman, A., Ed., Jones, M., Ed., Scurtescu, M., Ansari, M., and A. Nadalin"/>
+<date year="8935"/>
+</front>
+<seriesInfo name="RFC" value="8935"/>
+</reference>
+<reference anchor="RFC8936" target="https://www.rfc-editor.org/rfc/rfc8936">
+<front>
+<title>Poll-Based Security Event Token (SET) Delivery Using HTTP</title>
+<author fullname="Backman, A., Ed., Jones, M., Ed., Scurtescu, M., Ansari, M., and A. Nadalin"/>
+<date year="8936"/>
+</front>
+<seriesInfo name="RFC" value="8936"/>
+</reference>
+<reference anchor="RFC9493" target="https://www.rfc-editor.org/rfc/rfc9493">
+<front>
+<title>Subject Identifiers for Security Event Tokens</title>
+<author fullname="Backman, A., Ed., Scurtescu, M., and P. Jain"/>
+<date year="9493"/>
+</front>
+<seriesInfo name="RFC" value="9493"/>
+</reference>
+<reference anchor="WIMSE-ARCH" target="https://datatracker.ietf.org/doc/draft-ietf-wimse-arch/">
+<front>
+<title>Workload Identity in a Multi System Environment (WIMSE) Architecture</title>
+<author fullname="Salowey, J., Rosomakho, Y., and H. Tschofenig"/>
+<date year="2026"/>
+</front>
+</reference>
+<reference anchor="SCITT-ARCH" target="https://datatracker.ietf.org/doc/draft-ietf-scitt-architecture/">
+<front>
+<title>An Architecture for Trustworthy and Transparent Digital Supply Chains</title>
+<author fullname="Birkholz, H., et al."/>
+<date/>
+</front>
+<refcontent>Work in Progress</refcontent>
+</reference>
+<reference anchor="STATUS-LIST" target="https://datatracker.ietf.org/doc/draft-ietf-oauth-status-list/">
+<front>
+<title>Token Status List (TSL)</title>
+<author fullname="Looker, T., Bastian, P., and C. Bormann"/>
+<date/>
+</front>
+<seriesInfo name="Internet-Draft" value="draft-ietf-oauth-status-list"/>
+<refcontent>Work in Progress</refcontent>
+</reference>
+<reference anchor="WATTS-CLOSURE" target="https://datatracker.ietf.org/doc/draft-watts-oauth-agent-revocation-closure/">
+<front>
+<title>Revocation Closure and Authority Epochs for Agent Delegation</title>
+<author fullname="Watts, D. O."/>
+<date/>
+</front>
+<seriesInfo name="Internet-Draft" value="draft-watts-oauth-agent-revocation-closure"/>
+<refcontent>Work in Progress</refcontent>
+</reference>
+<reference anchor="LIVENESS" target="https://datatracker.ietf.org/doc/draft-sato-agent-liveness-problem/">
+<front>
+<title>Agent Liveness: Problem Statement and Requirements</title>
+<author fullname="Sato, T."/>
+<date/>
+</front>
+<seriesInfo name="Internet-Draft" value="draft-sato-agent-liveness-problem"/>
+<refcontent>Work in Progress</refcontent>
+</reference>
+</references>
+</references>
+<section anchor="sec-open-questions"><name>Open Questions</name>
+<t>These are needs the framework found that belong to the composed profiles or to the working group.</t>
+<ul><li><strong>Use-pattern subjects.</strong> Stops may target a pattern of use. Should SSF define a subject format
+for it, or is resolution by the Issuer (Section 6) the right boundary?</li><li><strong>Upstream reports.</strong> Relying Parties see continued use of a stopped mandate first, but SSF
+Streams flow toward them. Should this framework recommend a reverse Stream, from Relying Party
+to Issuer, for misuse reports?</li><li><strong>Shared <tt>order</tt> claim.</strong> WISE events can also carry out external orders. Should the <tt>order</tt>
+claim of <xref target="MLE"/> be defined once for WISE and MLE?</li><li><strong>Stream health.</strong> Section 7.4 relies on SSF stream verification to detect a silent Stream.
+Is a recommended verification interval for Streams carrying stop events needed?</li><li><strong>Cross-organisation cascades.</strong> Section 9.4 asks delegating platforms to subscribe to parent
+mandates. Should MLE say so normatively?</li></ul>
+</section>
+<section anchor="sec-document-history"><name>Document History</name>
+<t><strong>-00, 14 December 2026</strong>: first numbered version. Adds references to agent liveness work
+<xref target="LIVENESS"/> (Sections 7.4, 7.5 and 11), distinguishes Stream silence from the silence of an
+agent's host (Section 7.4), and updates references.</t>
+<t><strong>pre-00, 1 December 2026</strong>: initial discussion draft.</t>
+</section>
+
+<section anchor="notices"><name>Notices</name><t>Copyright (c) 2026 Tom Sato, MyAuberge K.K.</t><t>This draft is intended for contribution to the OpenID Foundation's Shared Signals Working Group under the OpenID Foundation's IPR Policy and Process Document. It has not been adopted by the OpenID Foundation or any working group. You may read, copy, share and quote this draft for the purpose of reviewing it, commenting on it and implementing it, provided this notice is kept.</t><t>The draft is provided "as is", without warranty of any kind. Implementers assume the risk of implementing it.</t></section>
+</back>
+</rfc>

@@ -2,10 +2,10 @@
 
 **A framework for stopping AI agents across organisational boundaries using the Shared Signals Framework**
 
-**Draft:** draft-sato-ssf-agent-suspension-framework, pre-00
+**Draft:** draft-sato-ssf-agent-suspension-framework-00
 **Author:** T. Sato, MyAuberge K.K.
-**Date:** 1 December 2026
-**Status:** Pre-00 discussion draft. Not submitted. Intended for discussion in the OpenID Shared Signals Working Group.
+**Date:** 14 December 2026
+**Status:** Individual discussion draft, intended for the OpenID Shared Signals Working Group. Not adopted by any working group.
 **Category:** Informational framework. It defines no event types, claims or protocols.
 
 ## Abstract
@@ -57,7 +57,7 @@ This document covers:
 
 This document does not:
 
-- define new event types, claims or subject identifier formats. Where a need is found, it is
+- define new event types, claims or subject identifier formats [RFC9493]. Where a need is found, it is
   listed in Appendix A for the profile that should address it;
 - define how a model operator stops its own inference or service (layer L0);
 - define how an external authority, such as a regulator, delivers an order to an operator
@@ -260,6 +260,12 @@ than its local policy allows, it SHOULD confirm the status of an agent's credent
 mandates by an authoritative pull mechanism (for example [STATUS-LIST] or the mandate's
 `scope_ref`) before accepting a consequential action from that agent.
 
+Stream silence, as used here, is the loss of the event channel from an Issuer. It is distinct
+from the silence of an agent or its host, meaning the absence of the agent's own liveness
+evidence, which is the subject of [LIVENESS] (requirement R11 there). Neither implies the other:
+a healthy Stream says nothing about whether an agent is still running, and a running agent says
+nothing about whether stop events can reach the Relying Party.
+
 ### 7.5. Evidence
 
 - A Transmitter SHOULD retain, for each stop event: the SET as signed, the Receiver it was
@@ -268,7 +274,8 @@ mandates by an authoritative pull mechanism (for example [STATUS-LIST] or the ma
 - Records MAY be registered with a transparency service [SCITT-ARCH] to make them tamper-evident.
 - Retained records show that a stop was signalled and received. They do not show that it was
   enforced. Evidence that authority actually ended across a delegation graph is the subject of
-  revocation-closure work [WATTS-CLOSURE].
+  revocation-closure work [WATTS-CLOSURE]. Evidence that the agent itself, and any sub-agents it
+  started, stopped running is the subject of agent liveness work [LIVENESS].
 
 ## 8. Who May Stop What
 
@@ -360,7 +367,9 @@ Stop events reveal that something went wrong with a named agent, and may reveal 
 
 - **Participation is voluntary.** A Relying Party that does not subscribe, or ignores events, is
   not stopped.
-- **Acknowledgement is not enforcement.** Delivery evidence shows receipt only.
+- **Acknowledgement is not enforcement.** Delivery evidence shows receipt only. Evidence of
+  enforcement comes from Relying Parties' own records (Section 7.5), and evidence that the agent
+  stopped running from liveness mechanisms [LIVENESS].
 - **Self-hosted models.** An agent running on model weights outside any operator is reached only
   where it uses credentials and mandates that Relying Parties check.
 - **Order intake (L4)** is not addressed.
@@ -384,9 +393,7 @@ RFC 8417, July 2018, <https://www.rfc-editor.org/rfc/rfc8417>.
 [CAEP] Cappalli, T. and A. Tulshibagwale, "OpenID Continuous Access Evaluation Profile 1.0",
 2025, <https://openid.net/specs/openid-caep-1_0.html>.
 
-[WISE] Lombardo, J., Sneeggen, D., O'Dell, S., and P. Kasselman, "OpenID WISE Profile
-Specification 1.0 - draft 04", OpenID Foundation Shared Signals Working Group, November 2026,
-<https://openid.github.io/ssf-wise-profile/events-rework/>.
+[WISE] Lombardo, J., et al., "OpenID WISE Profile Specification 1.0", draft 04, OpenID Foundation Shared Signals Working Group, work in progress, <https://openid.github.io/ssf-wise-profile/events-rework/>.
 
 [MLE] Sato, T., "Mandate Lifecycle Events (MLE)", revision of 28 November 2026,
 <https://github.com/soosproject/MLE>.
@@ -419,8 +426,11 @@ Supply Chains", work in progress,
 draft-ietf-oauth-status-list, work in progress,
 <https://datatracker.ietf.org/doc/draft-ietf-oauth-status-list/>.
 
-[WATTS-CLOSURE] Watts, "Revocation Closure and Authority Epochs for Agent Delegation",
-draft-watts-oauth-agent-revocation-closure, work in progress.
+[WATTS-CLOSURE] Watts, D. O., "Revocation Closure and Authority Epochs for Agent Delegation", draft-watts-oauth-agent-revocation-closure, work in progress, <https://datatracker.ietf.org/doc/draft-watts-oauth-agent-revocation-closure/>.
+
+[LIVENESS] Sato, T., "Agent Liveness: Problem Statement and Requirements",
+draft-sato-agent-liveness-problem, work in progress,
+<https://datatracker.ietf.org/doc/draft-sato-agent-liveness-problem/>.
 
 ## Appendix A. Open Questions
 
@@ -439,5 +449,9 @@ These are needs the framework found that belong to the composed profiles or to t
   mandates. Should MLE say so normatively?
 
 ## Appendix B. Document History
+
+**-00, 14 December 2026**: first numbered version. Adds references to agent liveness work
+[LIVENESS] (Sections 7.4, 7.5 and 11), distinguishes Stream silence from the silence of an
+agent's host (Section 7.4), and updates references.
 
 **pre-00, 1 December 2026**: initial discussion draft.

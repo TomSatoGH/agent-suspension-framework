@@ -3,7 +3,7 @@
 How to stop an AI agent everywhere it does business, not just inside the organisation that runs
 it, using the OpenID Shared Signals Framework (SSF).
 
-**Draft:** [draft-sato-ssf-agent-suspension-framework](draft-sato-ssf-agent-suspension-framework.md) (pre-00, 1 December 2026)
+**Draft:** draft-sato-ssf-agent-suspension-framework-00 (14 December 2026): [HTML](draft-sato-ssf-agent-suspension-framework-00.html) · [text](draft-sato-ssf-agent-suspension-framework-00.txt) · [XML](draft-sato-ssf-agent-suspension-framework-00.xml) · [Markdown source](draft-sato-ssf-agent-suspension-framework.md)
 **Status:** Discussion draft, intended for the OpenID Shared Signals Working Group. Not adopted by any working group.
 
 ## The problem
@@ -43,6 +43,7 @@ per issue. See [CONTRIBUTING.md](CONTRIBUTING.md) for how contributions are cred
 - [OpenID Shared Signals Framework](https://openid.net/specs/openid-sharedsignals-framework-1_0.html)
 - [OpenID WISE Profile](https://openid.github.io/ssf-wise-profile/events-rework/)
 - [Mandate Lifecycle Events (MLE)](https://github.com/soosproject/MLE)
+- [Agent Liveness: Problem Statement and Requirements](https://github.com/TomSatoGH/agent-liveness): the companion draft on showing that a stopped agent actually stopped running
 
 ## Contact
 

@@ -1,0 +1,13 @@
+{
+  "title": "Cross-Domain Agent Suspension and Revocation Framework",
+  "abbrev": "Agent Suspension Framework",
+  "series": false,
+  "rfc": {"ipr": "none", "submissionType": "independent", "category": "info", "docName": "draft-sato-ssf-agent-suspension-framework-00"},
+  "author": {"initials": "T.", "surname": "Sato", "fullname": "Tom Sato", "organization": "MyAuberge K.K.", "email": "tomsato@myauberge.jp"},
+  "date": {"year": "2026", "month": "December", "day": "14"},
+  "workgroup": ["OpenID Shared Signals Working Group"],
+  "keywords": ["Shared Signals", "SSF", "WISE", "AI agents", "suspension", "revocation"],
+  "bcp14": true,
+  "note_xml": "<note><name>Status of This Document</name><t>This is an individual discussion draft intended for the OpenID Foundation Shared Signals Working Group. It has not been adopted by the OpenID Foundation or any working group. Source and issue tracker: <eref target=\"https://github.com/TomSatoGH/agent-suspension-framework\"/>.</t></note>",
+  "back_xml": "<section anchor=\"notices\"><name>Notices</name><t>Copyright (c) 2026 Tom Sato, MyAuberge K.K.</t><t>This draft is intended for contribution to the OpenID Foundation's Shared Signals Working Group under the OpenID Foundation's IPR Policy and Process Document. It has not been adopted by the OpenID Foundation or any working group. You may read, copy, share and quote this draft for the purpose of reviewing it, commenting on it and implementing it, provided this notice is kept.</t><t>The draft is provided \"as is\", without warranty of any kind. Implementers assume the risk of implementing it.</t></section>"
+}
