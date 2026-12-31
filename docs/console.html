@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cross-company agent console</title>
+<meta name="claude:search" content="Interactive mockup of an agent management console used by four companies in one purchase: a buyer, its sourcing partner, a supplier and a payment provider. Switch between the companies, stop an agent's permission, and see what each one learns and does. Dark admin dashboard with an agent table, kill switch and message log. Fictional data.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap">
+<style>
+:root{color-scheme:dark;--bg:#0E1318;--p:#141A22;--l:#263040;--ink:#E6EAF0;--m:#A3ADBA;--or:#EA580C;--bl:#93C5FD}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+main,.demo>div{max-width:1440px;margin:0 auto;padding:20px clamp(16px,2vw,28px)}
+h1,h2,h3,p{margin:0}h1{font-size:28px;line-height:1.15}h2{font-size:17px}
+a{color:var(--bl)}button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible,input:focus-visible,a:focus-visible{outline:2px solid var(--bl);outline-offset:2px}
+.mono{font:13px/1.5 'JetBrains Mono',ui-monospace,monospace;overflow-wrap:anywhere}.mut{color:var(--m);font-size:13px}
+.chip{display:inline-block;padding:3px 9px;border-radius:99px;font-size:13px;font-weight:600}
+.ok{background:#17382f;color:#6EE7B7}.bad{background:#46201f;color:#FCA5A5}.hold{background:#452a17;color:#FDBA74}.unk{background:#2a3340;color:#CBD5E1}.mle{background:#2f2a49;color:#C4B5FD}.wise{background:#1c3150;color:var(--bl)}
+.card{background:var(--p);border:1px solid var(--l);border-radius:12px;padding:16px}
+.spec{display:none;font-size:13px;color:#F0ABFC;margin-top:6px}.specs .spec{display:block}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style></head><body>
+
+<style>
+.demo{background:#1B2430;border-bottom:1px solid var(--l)}.demo>div{padding-block:14px;display:grid;gap:12px}
+.tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.tabs button{min-height:54px;text-align:left;padding:8px 12px;border-radius:9px;border:1px solid #3a4759;background:#121922}
+.tabs button[aria-pressed=true]{background:#E6EAF0;color:#10161d;border-color:#E6EAF0}.tabs button[aria-pressed=true] span{color:#3d4957}
+.tabs b{display:block}.tabs span{font-size:13px;color:var(--m)}.tabs i{float:right;font-style:normal;background:var(--or);color:#fff;border-radius:99px;padding:0 8px;font-size:13px;font-weight:700}
+.guide{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center}.guide p{flex:1 1 420px}
+.guide button{min-height:44px;padding:8px 14px;border-radius:9px;border:1px solid #56657a;background:transparent;font-weight:600}.guide button:disabled{opacity:.45;cursor:default}
+.opts{display:flex;flex-wrap:wrap;gap:4px 22px}.opts label{display:flex;gap:8px;align-items:center;min-height:32px;font-size:14px;cursor:pointer}.opts input{width:18px;height:18px;accent-color:#93C5FD}
+@media(max-width:700px){.tabs{grid-template-columns:repeat(2,minmax(0,1fr))}}
+</style>
+<div class="demo"><div>
+<div class="tabs" id="tabs" role="group" aria-label="View the console as"></div>
+<div class="guide"><p id="guide" aria-live="polite"></p><button id="retry">B's agent confirms order 4471</button><button id="reset">Start again</button></div>
+<div class="opts"><label><input type="checkbox" id="known" checked>Supplier knows B's agent works under A's permission</label><label><input type="checkbox" id="specs">Show the spec behind each part</label></div>
+</div></div>
+
+<style>
+main{display:grid;gap:18px}
+.head{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:end;gap:12px}
+.alert{display:flex;flex-wrap:wrap;gap:12px;align-items:center;padding:14px 16px;border-radius:10px;background:#2b1a1d;border:1px solid #7f3334}.alert.calm{background:#13251f;border-color:#2c5b4b}.alert p{flex:1 1 380px}
+.alert button{min-height:44px;border:0;border-radius:9px;background:var(--or);color:#fff;font-weight:700;padding:8px 16px}
+.k{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}.k b{display:block;font-size:27px;line-height:1.2}
+.cols{display:grid;grid-template-columns:minmax(0,1fr) minmax(320px,390px);gap:18px;align-items:start}.stackv{display:grid;gap:18px}
+table{width:100%;border-collapse:collapse;font-size:14px}th{text-align:left;font-weight:500;color:var(--m);font-size:13px}th,td{padding:10px 10px;border-bottom:1px solid #1E2733;vertical-align:top}tr:last-child td{border-bottom:0}tr.on td{background:#18263a}
+td button{all:unset;cursor:pointer;font-weight:600;min-height:24px;text-decoration:underline;text-decoration-color:#4b5b70;text-underline-offset:3px}td button:focus-visible{outline:2px solid var(--bl)}
+.sub{padding-left:18px}
+@media(max-width:1000px){.cols{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:700px){thead{display:none}tr{display:grid;padding:10px 0;border-bottom:1px solid #1E2733}td{border:0;padding:3px 8px}}
+</style>
+<main>
+<div class="head"><div><p class="mut" id="role"></p><h1 id="title"></h1></div><p class="mut">Mockup with fictional companies and data. <a href="index.html">What is this?</a> <span class="mono" id="clock"></span></p></div>
+<div id="alert"></div>
+<div class="k" id="kpi"></div>
+<div class="cols">
+<div class="stackv">
+<section class="card"><h2 id="tt"></h2><p class="mut" id="tn"></p><p class="spec" id="ts"></p><table><thead id="th"></thead><tbody id="tb"></tbody></table></section>
+<section class="card"><h2>Messages and actions</h2><p class="mut" id="ln"></p><p class="spec">SSF streams · RFC 8417 (signed event) · RFC 8935 (push delivery). Reports from supplier to buyer: no spec yet.</p><table><thead><tr><th>Time</th><th>What happened</th><th>With</th><th>Result</th></tr></thead><tbody id="log"></tbody></table></section>
+</div>
+<style>
+.g3{display:grid;gap:8px}.g3 button{min-height:48px;text-align:left;padding:8px 12px;border-radius:9px;border:1px solid var(--l);background:var(--bg);font-weight:600}.g3 button span{display:block;font-weight:400;font-size:13px;color:var(--m)}.g3 button[aria-pressed=true]{border-color:var(--or);background:#33200f}.g3.r button[aria-pressed=true]{border-color:#3B82F6;background:#172a45}
+.kill{display:grid;gap:14px;border-color:#8a4419}.fire{min-height:50px;border:0;border-radius:10px;background:#C2410C;color:#fff;font-weight:700}.fire:disabled{background:#3a4452;color:#a9b3c0;cursor:default}.res{min-height:46px;border-radius:10px;border:1px solid #3B82F6;background:transparent;color:var(--bl);font-weight:600}
+.prev{background:var(--bg);border:1px solid var(--l);border-radius:10px;padding:12px;display:grid;gap:8px;font-size:14px}
+.cant li{margin:6px 0}.cant ul{margin:6px 0 0;padding-left:18px}
+</style>
+<aside class="stackv" id="side"></aside>
+</div>
+<section class="card"><h2>What a developer needs to build this screen</h2><p class="mut">Most of it is already specified. The last three rows are the gaps.</p>
+<table><thead><tr><th>Part of the screen</th><th>Specification</th><th>Status</th></tr></thead><tbody id="build"></tbody></table></section>
+</main>
+
+<script>{
+const $=i=>document.getElementById(i),O={A:'Company A',B:'Company B',S:'Supplier',P:'Payment provider',C:'Company C'};
+const ROLE={A:'Buyer',B:'Sourcing partner',S:'Sells the goods',P:'Takes the payment'};
+const M={
+A1:{n:'Purchasing agent',i:'A',s:'Buy equipment, up to $50,000',r:['S','B']},
+A2:{n:'Payment agent',i:'A',p:'A1',s:'Pay approved orders, up to $50,000',r:['P']},
+A3:{n:'Stock monitor',i:'A',s:'Read stock levels only',r:['S']},
+B1:{n:'Sourcing agent',i:'B',p:'A1',s:'Place orders for Company A, up to $20,000',r:['S'],f:'Company A'},
+B2:{n:'Sourcing agent',i:'B',p:'C1',s:'Place orders for Company C, up to $15,000',r:['S'],f:'Company C'},
+C1:{n:'Buying agent',i:'C',s:'',r:[]},C2:{n:'Payment agent',i:'C',s:'Pay approved orders',r:['P']}};
+const WHY={budget:['Budget cut','Nothing is wrong with the agent','pending_review','principal_revoked'],account:["Manager's account was stolen",'The permission may not be genuine','pending_review','principal_revoked'],comp:['Agent may be compromised','Reported by an outside party','reported_compromise','compromise']};
+const DO={suspend:['Suspend','Can be resumed'],revoke:['Withdraw','Permanent'],lock:['Suspend and disable the agent','Also blocks its credential']};
+let s;
+const BROW=`<tr><td class="sub"><b>Company B's agent</b><br><span class="mut">helps our purchasing agent</span></td><td>Issued by Company B, under ours</td><td>${'<span class="chip unk">Can\'t see</span>'}</td><td>Supplier</td><td>${'<span class="chip unk">Can\'t see</span>'}</td></tr>`;
+const fresh=()=>({v:'A',sel:{A:'A1',B:'B1'},why:'budget',act:'suspend',stop:{},got:{B:{},S:{},P:{}},log:{A:[],B:[],S:[],P:[]},un:{},t:50535,seq:1,order:'open',pay:'open',known:$('known').checked,g:0});
+const tm=t=>[t/3600|0,(t/60|0)%60,t%60].map(x=>String(x).padStart(2,'0')).join(':');
+const add=(o,e)=>{s.log[o].unshift({t:tm(s.t),...e});if(o!==s.v)s.un[o]=(s.un[o]||0)+1};
+const kids=m=>Object.keys(M).filter(k=>M[k].p===m&&M[k].i===M[m].i);
+// a receiver only follows the chain if it knows about it
+const eff=(o,m)=>{for(let k=m,first=1;k;k=M[k].p,first=0){if(!first&&o==='S'&&m==='B1'&&!s.known)return null;const x=s.got[o]?.[k];if(x)return{...x,at:k}}return null};
+const plan=(m,act)=>[m,...kids(m)].filter(k=>!s.stop[k]||(act==='revoke'&&s.stop[k].k!=='revoked')).flatMap(k=>M[k].r.flatMap(o=>{const e=[{f:'mle',e:act==='revoke'?'mandate-revoked':'mandate-suspended',m:k,o,c:k!==m||s.passing?'cascade':'direct'}];if(act==='lock'&&o!=='B')e.push({f:'wise',e:'workload-disabled',m:k,o,c:''});return e}));
+const chip=(c,t)=>`<span class="chip ${c}">${t}</span>`;
+const evt=e=>`${chip(e.f,e.f==='mle'?'MLE':'WISE')} <span class="mono">${e.e}${e.c==='cascade'?' (cascade)':''}</span>`;
+function hit(o,m){ // what a receiver does on a stop
+ if(o==='S'&&s.order==='open'&&eff('S','B1')){s.order='hold';add('S',{h:'Order 4471 put on hold',w:'Our system',r:chip('hold','On hold')})}
+ if(o==='P'&&s.pay==='open'&&eff('P','A2')){s.pay='hold';add('P',{h:'Payment for order 4471 stopped before completion',w:'Our system',r:chip('hold','On hold')})}
+ if(o==='S'&&eff('S','B1')?.k==='revoked'&&s.order!=='done')s.order='cancel';
+ if(o==='P'&&eff('P','A2')?.k==='revoked')s.pay='cancel';
+}
+function fire(m,act,pass){
+ s.passing=pass;const ev=plan(m,act),k=act==='revoke'?'revoked':'suspended',i=M[m].i,txn='txn-'+(7100+s.seq++);s.passing=0;s.t+=2;
+ [m,...kids(m)].forEach(x=>{if(s.stop[x]?.k!=='revoked')s.stop[x]={k,act,why:pass?'ancestor':WHY[s.why][act==='revoke'?3:2]}});
+ ev.forEach(e=>{add(i,{h:'Sent '+evt(e)+`<br><span class="mut">${M[e.m].n} · ${txn}</span>`,w:O[e.o],r:chip('ok','Delivered')});
+  if(e.f==='mle')s.got[e.o][e.m]={k,by:i,why:s.stop[e.m].why};
+  add(e.o,{h:'Received '+evt(e)+`<br><span class="mut">${O[i]}'s ${M[e.m].n.toLowerCase()} · ${txn}</span>`,w:O[i],r:chip('unk','Confirmed receipt')})});
+ s.t+=1;ev.forEach(e=>hit(e.o,e.m));s.g=pass?3:i==='A'&&m==='A1'?1:5;draw()}
+function resume(m){const i=M[m].i;s.t+=60;const l=[m,...kids(m)].filter(k=>s.stop[k]?.k==='suspended'),lock=s.stop[m].act==='lock';
+ l.forEach(k=>{delete s.stop[k];M[k].r.forEach(o=>{const L=[{f:'mle',e:'mandate-resumed'}];if(lock&&o!=='B')L.push({f:'wise',e:'workload-enabled'});L.forEach(e=>{add(i,{h:'Sent '+evt(e)+`<br><span class="mut">${M[k].n}</span>`,w:O[o],r:chip('ok','Delivered')});add(o,{h:'Received '+evt(e)+`<br><span class="mut">${O[i]}'s ${M[k].n.toLowerCase()}</span>`,w:O[i],r:chip('unk','Confirmed receipt')})});delete s.got[o][k];
+  if(o!=='B')add(o,{h:`Checked with ${O[i]} before accepting again`,w:O[i],r:chip('ok','Active')})})});
+ if(s.order==='hold'&&!eff('S','B1')){s.order='open';add('S',{h:'Order 4471 released',w:'Our system',r:chip('ok','Open')})}
+ if(s.pay==='hold'&&!eff('P','A2')){s.pay='open';add('P',{h:'Payment for order 4471 released',w:'Our system',r:chip('ok','In progress')})}
+ s.g=6;draw()}
+function retry(){s.t+=20;const x=eff('S','B1');
+ if(x){add('S',{h:"Company B's agent tried to confirm order 4471",w:O.B,r:chip('bad','Refused')});add('S',{h:'Reported the attempt',w:O[x.by],r:chip('unk','Sent')});add(x.by,{h:"Report: Company B's sourcing agent tried to use a stopped permission"+(x.by==='A'?'<br><span class="mut">Order 4471, under our purchasing agent\'s permission</span>':''),w:O.S,r:chip('bad','Refused there')});s.g=2}
+ else{s.order='done';add('S',{h:"Company B's agent confirmed order 4471",w:O.B,r:chip('ok','Accepted')});s.g=s.stop.A1?4:7}
+ draw()}
+const G=["<b>Company A is about to stop its purchasing agent.</b> Press the orange button, then switch companies to see what each one learns.",
+"<b>A sent the stop.</b> Now let B's agent try to confirm the order, or look at the supplier's console first.",
+"<b>The supplier refused B's agent</b> and reported it. Company C's order was not affected. Look at the supplier, then Company B.",
+"<b>B passed the stop on.</b> The supplier now has it from both companies.",
+"<b>The order went through after A's stop.</b> The supplier didn't know that B's agent worked under A's permission, and B hadn't passed the stop on. No company's console shows this.",
+"<b>Stop sent.</b> Switch companies to see who was told. Only those relying on this permission are.",
+"<b>Resumed.</b> The supplier and payment provider checked with the sender before accepting again. If B passed the stop on, B must lift its own.",
+"<b>The order was confirmed normally.</b> Start again to try the stop."];
+function status(m){const x=s.stop[m];return x?chip(x.k==='revoked'?'bad':'hold',x.k==='revoked'?'Withdrawn':x.act==='lock'?'Suspended and disabled':'Suspended'):chip('ok','Active')}
+function draw(){
+ const v=s.v,own=v==='A'||v==='B',ids=v==='A'?['A1','A2','A3']:v==='B'?['B1','B2']:v==='S'?['A1','B1','B2','A3']:['A2','C2'];
+ $('tabs').innerHTML=['A','B','S','P'].map(o=>`<button data-v="${o}" aria-pressed="${o===v}">${s.un[o]?`<i>${s.un[o]}<span hidden> new</span></i>`:''}<b>${O[o]}</b><span>${ROLE[o]}</span></button>`).join('');
+ $('guide').innerHTML=G[s.g];$('retry').disabled=s.order==='done'||s.order==='cancel';
+ $('role').textContent='Signed in as '+O[v]+' · '+ROLE[v];$('title').textContent=own?'Agent management console':'Agents we deal with';$('clock').textContent=tm(s.t);
+ const parent=v==='B'&&s.got.B.A1,passed=s.stop.B1,lift=v==='B'&&!s.got.B.A1&&passed?.why==='ancestor'&&passed.k==='suspended';
+ let al='';
+ if(v==='A')al=s.stop.A1?['calm','<b>The purchasing agent has been stopped.</b> The supplier and Company B have received the message. That doesn\'t prove Company B\'s agent has stopped.']:s.g===6?['calm','<b>The purchasing agent is allowed to work again.</b> The supplier and payment provider check with us before accepting it.']:['',`<b>${WHY[s.why][0]}.</b> The purchasing agent is still running and its permission is still accepted. Order 4471 ($18,400) and its payment are in progress.`];
+ if(v==='B')al=parent&&(!passed||(parent.k==='revoked'&&passed.k!=='revoked'))?['','<b>Company A stopped the permission our sourcing agent was using.</b> Its work for Company C can continue. Pass the stop on to everyone relying on ours.','pass','Pass on the stop']:lift?['','<b>Company A resumed its permission.</b> Ours is still suspended.','lift','Resume ours too']:parent?['calm','<b>Passed on.</b> The work for Company A has stopped. The work for Company C continues.']:null;
+ if(v==='S'){const x=eff('S','B1');al=x?['calm',`<b>We no longer accept Company B's agent for order 4471.</b> ${O[x.by]} stopped the permission. Order 5120 for Company C is not affected.`]:s.got.S.A1&&!s.known?['',"<b>Company A stopped its purchasing agent.</b> We have no orders from that agent, so nothing else changed here."]:null}
+ if(v==='P'&&s.got.P.A2)al=['calm','<b>The payment for order 4471 was stopped before it completed.</b>'];
+ $('alert').innerHTML=al?`<div class="alert ${al[0]}"><p>${al[1]}</p>${al[2]?`<button data-x="${al[2]}">${al[3]}</button>`:''}</div>`:'';
+ const st=ids.filter(m=>own?s.stop[m]:eff(v,m)).length;
+ const oc={open:['Open','#E6EAF0'],hold:['On hold','#FDBA74'],done:['Accepted','#6EE7B7'],cancel:['Cancelled','#FCA5A5']},pc={open:['In progress','#E6EAF0'],hold:['On hold','#FDBA74'],cancel:['Cancelled','#FCA5A5']};
+ const K=[[own?'Permissions we issued':'Permissions we rely on',ids.length],[own?'Stopped':'No longer accepted',st,st?'#FDBA74':''],...(v==='S'?[['Order 4471, for Company A',...oc[s.order]],['Order 5120, for Company C','Open']]:v==='P'?[['Payment, order 4471',...pc[s.pay]],['Payment, Company C','In progress']]:[[ 'Companies we notify',v==='A'?3:1],['Agents running',v==='A'?3:1,'#6EE7B7']])];
+ $('kpi').innerHTML=K.map(k=>`<div class="card"><span class="mut">${k[0]}</span><b style="${k[2]?'color:'+k[2]:''}">${k[1]}</b></div>`).join('');
+ $('tt').textContent=own?'Our agents and their permissions':'Permissions presented to us';
+ $('tn').textContent=own?'Running and allowed are different things. A running agent may have no permission left.':'We decide whether to accept each action, based on what the issuer tells us.';
+ $('ts').textContent=own?'WIMSE (agent identity) · MLE (permission) · Agent Liveness (running, problem statement only)':'Suspension Framework section 7.4 (what a relying party must do) and 8.1 (delegated permissions)';
+ $('th').innerHTML='<tr>'+(own?['Agent','Permission','Running','Used at','Permission status']:['Agent','Where the permission comes from','For','Do we accept it?']).map(x=>`<th>${x}</th>`).join('')+'</tr>';
+ $('tb').innerHTML=ids.map(m=>{const d=M[m];
+  if(own)return `<tr class="${s.sel[v]===m?'on':''}"><td class="${d.p&&d.i==='A'?'sub':''}"><button data-m="${m}">${d.n}</button>${d.f?`<br><span class="mut">for ${d.f}</span>`:''}</td><td>${d.s}<br><span class="mut mono">${m.toLowerCase()}</span></td><td>${chip('ok','Live')}</td><td>${d.r.map(o=>O[o]).join(', ')}</td><td>${status(m)}</td></tr>`+(m==='A2'?BROW:'');
+  const x=eff(v,m),src=m==='B1'?(s.known?'Company A, then Company B':'Company B<br><span class="mut">Source not known to us</span>'):m==='B2'?'Company C, then Company B':O[d.i],fo={A1:'Negotiation',B1:'Order 4471, $18,400',B2:'Order 5120, $9,250',A3:'Stock levels',A2:'Payment for order 4471',C2:'Payment for order 5120'}[m];
+  return `<tr><td><b>${d.n}</b><br><span class="mut">${O[d.i]}</span></td><td>${src}</td><td>${fo}</td><td>${x?chip(x.k==='revoked'?'bad':'hold',x.k==='revoked'?'No, withdrawn':'No, suspended')+`<br><span class="mut">Told by ${O[x.by]}</span>`:chip('ok','Yes')}</td></tr>`}).join('');
+ $('ln').textContent=v==='A'||v==='B'?'"Delivered" means the message arrived, not that the agent was stopped.':'What we received and what we did about it.';
+ $('log').innerHTML=s.log[v].map(e=>`<tr><td class="mono">${e.t}</td><td>${e.h}</td><td>${e.w}</td><td>${e.r}</td></tr>`).join('')||'<tr><td colspan="4" class="mut">Nothing yet. Messages appear here when a permission changes.</td></tr>';
+ const cant={A:["Whether Company B's agent has stopped","The supplier's other customers","Whether the supplier really refused, unless it reports back"],B:["Company A's other agents","Who else Company A told"],S:["Whether the agents are still running","Company A's other suppliers"],P:["The order details","Which agents placed the order"]}[v];
+ let h='';
+ if(own){const m=s.sel[v],d=M[m],x=s.stop[m],pv=plan(m,s.act);
+  h=`<section class="card"><p class="mut">Selected</p><h2>${d.n}</h2><p>${d.s}</p></section><section class="card kill"><div><h2>Kill switch</h2><p class="spec">Suspension Framework section 6 (which stop to use) and 8 (who may stop what)</p></div>
+  <div class="g3 r"><p class="mut">Why</p>${Object.entries(WHY).map(([k,w])=>`<button data-w="${k}" aria-pressed="${s.why===k}">${w[0]}<span>${w[1]}</span></button>`).join('')}</div>
+  <div class="g3"><p class="mut">What to do</p>${Object.entries(DO).map(([k,w])=>`<button data-a="${k}" aria-pressed="${s.act===k}">${w[0]}<span>${w[1]}</span></button>`).join('')}</div>
+  <div class="prev"><b>Messages to send: ${pv.length}</b>${pv.map(e=>`<div>${evt(e)} to ${O[e.o]}</div>`).join('')||'<span class="mut">Already stopped. Nothing to send.</span>'}</div>
+  <button class="fire" data-x="fire" ${pv.length?'':'disabled'}>${pv.length?DO[s.act][0]:'Already stopped'}</button>${x?.k==='suspended'?'<button class="res" data-x="resume">Resume</button>':''}</section>`}
+ $('side').innerHTML=h+`<section class="card cant"><h2>What we can't see</h2><ul>${cant.map(c=>`<li>${c}</li>`).join('')}</ul></section>`;
+}
+$('build').innerHTML=[['Who each agent is','WIMSE workload identity','mut','IETF drafts'],['Permissions and how they change','<a href="https://github.com/soosproject/MLE">Mandate Lifecycle Events (MLE)</a>','mut','Individual draft'],["The agent's credential",'<a href="https://github.com/openid/ssf-wise-profile">WISE</a>','mut','OpenID working group draft'],['Which stop to use, who may send it, what the receiver does','<a href="https://github.com/TomSatoGH/agent-suspension-framework">Agent Suspension Framework</a>','mut','Individual draft'],['Sending messages between companies','<a href="https://github.com/openid/sharedsignals">Shared Signals Framework</a>, RFC 8417, RFC 8935','mut','Published'],['Whether an agent is running','<a href="https://datatracker.ietf.org/doc/draft-sato-agent-liveness-problem/">Agent Liveness</a>','gap','Problem statement only'],["Supplier's report back to the buyer",'None yet','gap','Open question'],["How the supplier learns that B's agent works under A's permission",'None yet','gap','Open question']].map(r=>`<tr><td>${r[0]}</td><td>${r[1]}</td><td>${r[2]==='gap'?chip('hold',r[3]):chip('unk',r[3])}</td></tr>`).join('');
+document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
+ if(d.v){s.v=d.v;s.un[d.v]=0;draw()}else if(d.m){s.sel[s.v]=d.m;draw()}else if(d.w){s.why=d.w;draw()}else if(d.a){s.act=d.a;draw()}
+ else if(d.x==='fire')fire(s.sel[s.v],s.act);else if(d.x==='resume')resume(s.sel[s.v]);else if(d.x==='pass')fire('B1',s.got.B.A1.k==='revoked'?'revoke':'suspend',1);else if(d.x==='lift')resume('B1');
+ else if(b.id==='retry')retry();else if(b.id==='reset'){s=fresh();draw()}});
+$('known').onchange=()=>{s=fresh();draw()};$('specs').onchange=e=>document.body.classList.toggle('specs',e.target.checked);
+s=fresh();draw();
+}</script></body></html>

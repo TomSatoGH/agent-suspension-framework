@@ -4,7 +4,7 @@
   "series": false,
   "rfc": {"ipr": "none", "submissionType": "independent", "category": "info", "docName": "draft-sato-ssf-agent-suspension-framework-00"},
   "author": {"initials": "T.", "surname": "Sato", "fullname": "Tom Sato", "organization": "MyAuberge K.K.", "email": "tomsato@myauberge.jp"},
-  "date": {"year": "2026", "month": "December", "day": "14"},
+  "date": {"year": "2026", "month": "December", "day": "31"},
   "workgroup": ["OpenID Shared Signals Working Group"],
   "keywords": ["Shared Signals", "SSF", "WISE", "AI agents", "suspension", "revocation"],
   "bcp14": true,

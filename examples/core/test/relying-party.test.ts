@@ -72,7 +72,7 @@ test("revocation is terminal: later events cannot restore the mandate", () => {
   assert.deepEqual(rp.check({ mandateId: "m-child" }), { allowed: false, reason: "revoked" });
 });
 
-test("only the issuer of a mandate can stop it (Section 8)", () => {
+test("an unrelated issuer cannot stop a mandate (Section 8)", () => {
   const { rp } = setup();
   const intruder = new Issuer({ issuer: "https://intruder.example", now: () => 1_000 });
   intruder.grant("m-root", AGENT);
@@ -228,4 +228,60 @@ test("every received event leaves evidence with its jti and txn", () => {
   const received = rp.evidence.filter((e) => e.kind === "received");
   assert.equal(received.length, 2);
   assert.ok(received.every((e) => e.txn === sets[0]!.txn && e.jti));
+});
+
+const PARTNER = "https://partner.example.org";
+const PARTNER_AGENT = "wimse://partner.example.org/agent/buyer";
+
+/** Company A's mandate, a child issued by company B, and an unrelated mandate of B's (Section 8.1). */
+function crossCompany() {
+  const s = setup();
+  const partner = new Issuer({ issuer: PARTNER, now: () => s.clock.t });
+  partner.grant("b-child", PARTNER_AGENT);
+  partner.grant("b-other", PARTNER_AGENT);
+  s.rp.subscribeMandate(PARTNER, "b-child", { workload: PARTNER_AGENT, parent: "m-root" });
+  s.rp.subscribeMandate(PARTNER, "b-other", { workload: PARTNER_AGENT });
+  return { ...s, partner };
+}
+
+test("revoking a mandate stops a child another company issued, and nothing else of theirs (Section 8.1)", () => {
+  const { issuer, rp } = crossCompany();
+  rp.beginTransaction("order", { workload: PARTNER_AGENT, mandateId: "b-child" });
+  // Only the event for company A's own mandate arrives; company B says nothing.
+  const [root] = issuer.revoke("m-root", { aud: RP_AUD, reason: "principal_revoked" });
+  rp.receive(root!);
+  assert.deepEqual(rp.check({ mandateId: "b-child" }), { allowed: false, reason: "revoked" });
+  assert.equal(rp.transactionStatus("order"), "aborted");
+  assert.equal(rp.check({ mandateId: "b-other" }).allowed, true);
+});
+
+test("company A lifts only the suspension it placed on company B's mandate (Section 8.1)", () => {
+  const { issuer, partner, rp, deliver } = crossCompany();
+  deliver(issuer.suspend("m-root", { aud: RP_AUD, reason: "pending_review" }));
+  deliver(partner.suspend("b-child", { aud: RP_AUD, reason: "pending_review" }));
+  deliver(issuer.resume("m-root", { aud: RP_AUD }));
+  assert.equal(rp.check({ mandateId: "m-root" }).allowed, true);
+  assert.equal(rp.check({ mandateId: "b-child" }).allowed, false, "company B's own suspension still applies");
+  deliver(partner.resume("b-child", { aud: RP_AUD }));
+  assert.equal(rp.check({ mandateId: "b-child" }).allowed, true);
+});
+
+test("a child's issuer cannot stop the parent mandate (Section 8.1)", () => {
+  const { partner, rp } = crossCompany();
+  partner.grant("m-root", PARTNER_AGENT);
+  const [set] = partner.revoke("m-root", { aud: RP_AUD });
+  assert.equal(rp.receive(set!).status, 400);
+  assert.equal(rp.check({ mandateId: "m-root" }).allowed, true);
+});
+
+test("a stop still reaches descendants after the parent was replaced (MLE 4.5)", () => {
+  const { issuer, rp } = crossCompany();
+  const [template] = issuer.suspend("m-root", { aud: RP_AUD });
+  const event = (jti: string, type: string, body: Record<string, unknown>): SecurityEventToken => ({
+    ...template!, jti, events: { [type]: { event_timestamp: 1_000, ...body } },
+  });
+  rp.receive(event("rot", MLE.rotated, { previous_mandate_id: "m-root", new_mandate_id: "m-root-2", change_class: "renewal" }));
+  assert.equal(rp.check({ mandateId: "b-child" }).allowed, true);
+  rp.receive(event("rev", MLE.revoked, { mandate_id: "m-root-2", revocation_type: "direct" }));
+  assert.deepEqual(rp.check({ mandateId: "b-child" }), { allowed: false, reason: "revoked" });
 });

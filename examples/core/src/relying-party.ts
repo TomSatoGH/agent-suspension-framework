@@ -201,13 +201,13 @@ export class RelyingParty {
 
     switch (ev.kind) {
       case "mandate-suspended":
-        for (const t of this.targets(m, ev.cascade)) this.applySuspension(t, ev.suspensionId, ev.reason, set);
+        for (const t of this.targets(m)) this.applySuspension(t, ev.suspensionId, ev.reason, set);
         break;
       case "mandate-resumed":
-        for (const t of this.targets(m, ev.cascade)) this.applyResumption(t, ev.suspensionId, set);
+        for (const t of this.targets(m)) this.applyResumption(t, ev.suspensionId, set);
         break;
       case "mandate-revoked":
-        for (const t of this.targets(m, ev.cascade)) this.applyRevocation(t, set);
+        for (const t of this.targets(m)) this.applyRevocation(t, set);
         break;
       case "mandate-rotated":
         this.applyRotation(m, ev, set);
@@ -326,10 +326,12 @@ export class RelyingParty {
     return m;
   }
 
-  /** The named mandate and, for a cascade, every descendant the relying party knows of. */
-  private targets(m: MandateState, cascade: boolean): MandateState[] {
+  /**
+   * The named mandate and every descendant the relying party knows of, whoever issued it
+   * (framework Section 8.1; MLE Section 1.6).
+   */
+  private targets(m: MandateState): MandateState[] {
     const out = [m];
-    if (!cascade) return out;
     const queue = [...m.children];
     while (queue.length) {
       const id = queue.shift()!;
@@ -396,6 +398,15 @@ export class RelyingParty {
       // The successor is accepted only after it is verified (MLE Sections 4.5, 5.9).
       this.mandates.set(ev.newMandateId, this.newMandate(ev.newMandateId, prev.issuer, prev.workload, prev.parent, false));
     }
+    // Descendants of the replaced mandate now descend from its successor (MLE Section 4.5).
+    const next = this.mandates.get(ev.newMandateId)!;
+    for (const id of prev.children) {
+      const child = this.mandates.get(id);
+      if (!child || child === next) continue;
+      child.parent = next.id;
+      next.children.add(id);
+    }
+    prev.children.clear();
     if (ev.changeClass === "narrowed") this.holdWhere((t) => t.request.mandateId === prev.id, set);
     this.log("applied", set, `${prev.id} superseded by ${ev.newMandateId} (${ev.changeClass})`);
   }

@@ -52,7 +52,6 @@ export class Issuer {
   /** Suspend a mandate and every descendant. Returns one SET per affected mandate. */
   suspend(rootId: string, opts: StopOptions): SecurityEventToken[] {
     const affected = this.affected(rootId);
-    const cascade = affected.length > 1;
     const txn = this.newId();
     const ts = this.now();
     return affected.map((m) => {
@@ -61,8 +60,8 @@ export class Issuer {
       return this.set(opts, m, txn, MLE.suspended, {
         mandate_id: m.id,
         suspension_id: suspensionId,
-        suspension_type: cascade ? "cascade" : "direct",
-        ...(cascade ? { cascade_root_mandate_id: rootId } : {}),
+        suspension_type: m.id === rootId ? "direct" : "cascade",
+        ...(m.id === rootId ? {} : { cascade_root_mandate_id: rootId }),
         ...(opts.reason ? { reason: opts.reason } : {}),
         event_timestamp: ts,
       });
@@ -72,7 +71,6 @@ export class Issuer {
   /** Lift every open suspension on a mandate and its descendants. */
   resume(rootId: string, opts: Omit<StopOptions, "reason">): SecurityEventToken[] {
     const affected = this.affected(rootId);
-    const cascade = affected.length > 1;
     const txn = this.newId();
     const ts = this.now();
     const out: SecurityEventToken[] = [];
@@ -82,8 +80,8 @@ export class Issuer {
           this.set(opts, m, txn, MLE.resumed, {
             mandate_id: m.id,
             suspension_id: suspensionId,
-            suspension_type: cascade ? "cascade" : "direct",
-            ...(cascade ? { cascade_root_mandate_id: rootId } : {}),
+            suspension_type: m.id === rootId ? "direct" : "cascade",
+            ...(m.id === rootId ? {} : { cascade_root_mandate_id: rootId }),
             event_timestamp: ts,
           }),
         );
@@ -96,7 +94,6 @@ export class Issuer {
   /** Revoke a mandate and every descendant. Concludes any open suspension. */
   revoke(rootId: string, opts: StopOptions): SecurityEventToken[] {
     const affected = this.affected(rootId);
-    const cascade = affected.length > 1;
     const txn = this.newId();
     const ts = this.now();
     return affected.map((m) => {
@@ -105,8 +102,8 @@ export class Issuer {
       m.status = "revoked";
       return this.set(opts, m, txn, MLE.revoked, {
         mandate_id: m.id,
-        revocation_type: cascade ? "cascade" : "direct",
-        ...(cascade ? { cascade_root_mandate_id: rootId } : {}),
+        revocation_type: m.id === rootId ? "direct" : "cascade",
+        ...(m.id === rootId ? {} : { cascade_root_mandate_id: rootId }),
         ...(opts.reason ? { reason: opts.reason } : {}),
         ...(concluded ? { suspension_id: concluded } : {}),
         event_timestamp: ts,

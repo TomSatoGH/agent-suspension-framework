@@ -3,8 +3,10 @@
 How to stop an AI agent everywhere it does business, not just inside the organisation that runs
 it, using the OpenID Shared Signals Framework (SSF).
 
-**Draft:** draft-sato-ssf-agent-suspension-framework-00 (14 December 2026): [HTML](draft-sato-ssf-agent-suspension-framework-00.html) · [text](draft-sato-ssf-agent-suspension-framework-00.txt) · [XML](draft-sato-ssf-agent-suspension-framework-00.xml) · [Markdown source](draft-sato-ssf-agent-suspension-framework.md)
+**Draft:** draft-sato-ssf-agent-suspension-framework-00 (31 December 2026): [HTML](draft-sato-ssf-agent-suspension-framework-00.html) · [text](draft-sato-ssf-agent-suspension-framework-00.txt) · [XML](draft-sato-ssf-agent-suspension-framework-00.xml) · [Markdown source](draft-sato-ssf-agent-suspension-framework.md)
 **Status:** Discussion draft, intended for the OpenID Shared Signals Working Group. Not adopted by any working group.
+
+**New here?** Start with the [short explainer and demo](https://tomsatogh.github.io/agent-suspension-framework/).
 
 ## The problem
 
@@ -18,8 +20,8 @@ at all.
 This framework adds no new protocol. It shows how existing SSF profiles combine to do the job:
 
 - **SSF** carries signed security events between organisations in real time.
-- **WISE** stops the agent itself: disable the workload, revoke its credentials.
-- **MLE** ([Mandate Lifecycle Events](https://github.com/soosproject/MLE)) stops what the agent is allowed to do: suspend, resume or revoke its mandate, even while its identity stays valid.
+- **WISE** tells other organisations to stop accepting the agent itself: its workload is disabled, or its credentials are revoked.
+- **MLE** ([Mandate Lifecycle Events](https://github.com/soosproject/MLE)) tells them that what the agent may do has changed: its mandate is suspended, resumed or revoked, even while its identity stays valid.
 - **CAEP / RISC** cover the human sessions and accounts involved.
 
 The stop is enforced by the services that rely on the agent, outside anything the agent or its
