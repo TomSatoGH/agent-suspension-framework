@@ -6,7 +6,7 @@ it, using the OpenID Shared Signals Framework (SSF).
 **Draft:** draft-sato-ssf-agent-suspension-framework-00 (31 December 2026): [HTML](draft-sato-ssf-agent-suspension-framework-00.html) · [text](draft-sato-ssf-agent-suspension-framework-00.txt) · [XML](draft-sato-ssf-agent-suspension-framework-00.xml) · [Markdown source](draft-sato-ssf-agent-suspension-framework.md)
 **Status:** Discussion draft, intended for the OpenID Shared Signals Working Group. Not adopted by any working group.
 
-**New here?** Start with the [short explainer and demo](https://tomsatogh.github.io/agent-suspension-framework/).
+**New here?** Start with the [short explainer and demo](https://soosproject.com/frameworks/suspension/).
 
 ## The problem
 
